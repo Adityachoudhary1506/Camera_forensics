@@ -145,6 +145,13 @@ END OF REPORT - SENTINEL FORENSICS ENGINE v1.0
     URL.revokeObjectURL(url);
   };
 
+  const apiBase = import.meta.env.VITE_API_URL || '';
+  const noiseResidualSrc = noise_analysis?.residual_image_url
+    ? (noise_analysis.residual_image_url.startsWith('http')
+        ? noise_analysis.residual_image_url
+        : `${apiBase}${noise_analysis.residual_image_url}`)
+    : originalImageSrc;
+
   return (
     <div className="space-y-8 animate-fade-in">
       
@@ -402,7 +409,7 @@ END OF REPORT - SENTINEL FORENSICS ENGINE v1.0
                   <span className="text-[10px] font-mono-tag text-slate-400 block text-center uppercase">NOISE RESIDUAL</span>
                   <div className="aspect-square rounded-2xl overflow-hidden border border-blue-200 bg-slate-900 relative shadow-sm">
                     <img
-                      src={noise_analysis?.residual_image_url || originalImageSrc}
+                      src={noiseResidualSrc}
                       alt="Noise Residual"
                       className="w-full h-full object-cover filter contrast-125 transition-transform duration-200"
                       style={{ transform: `scale(${zoomLevel})` }}

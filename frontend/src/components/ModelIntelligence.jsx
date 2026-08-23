@@ -6,8 +6,12 @@ export default function ModelIntelligence() {
   const [classesList, setClassesList] = useState([]);
 
   useEffect(() => {
-    fetch('/api/classes')
-      .then((res) => res.json())
+    const apiBase = import.meta.env.VITE_API_URL || '';
+    fetch(`${apiBase}/api/classes`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((data) => {
         if (data.classes) setClassesList(data.classes);
       })

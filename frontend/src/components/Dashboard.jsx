@@ -24,6 +24,7 @@ export default function Dashboard({ healthData, recentAnalyses, onAddAnalysis, s
   const [errorMsg, setErrorMsg] = useState(null);
 
   const fileInputRef = useRef(null);
+  const apiBase = import.meta.env.VITE_API_URL || '';
 
   const handleFileDrop = (e) => {
     e.preventDefault();
@@ -66,13 +67,28 @@ export default function Dashboard({ healthData, recentAnalyses, onAddAnalysis, s
     try {
       await new Promise((res) => setTimeout(res, 2700));
 
-      const res = await fetch('/api/predict-sample/redmi14c');
-      if (!res.ok) throw new Error('Sample fetch failed');
-      const data = await res.json();
+      const res = await fetch(`${apiBase}/api/predict-sample/redmi14c`);
+      
+      const rawText = await res.text();
+      let data = null;
+
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        const errorSnippet = rawText.length > 150 ? `${rawText.slice(0, 150)}...` : rawText;
+        throw new Error(`Server returned non-JSON response (HTTP ${res.status}): ${errorSnippet}`);
+      }
+
+      if (!res.ok) {
+        throw new Error(data.detail || data.message || `HTTP ${res.status}`);
+      }
 
       setCurrentResult(data);
       if (data.sample_image_url) {
-        setFilePreview(data.sample_image_url);
+        const fullSampleUrl = data.sample_image_url.startsWith('http')
+          ? data.sample_image_url
+          : `${apiBase}${data.sample_image_url}`;
+        setFilePreview(fullSampleUrl);
       }
       onAddAnalysis(data);
     } catch (e) {
@@ -95,19 +111,27 @@ export default function Dashboard({ healthData, recentAnalyses, onAddAnalysis, s
       const formData = new FormData();
       formData.append('image', selectedFile);
 
-      const apiPromise = fetch('/api/analyze', {
+      const apiPromise = fetch(`${apiBase}/api/analyze`, {
         method: 'POST',
         body: formData
       });
 
       const [_, response] = await Promise.all([scanPromise, apiPromise]);
 
-      if (!response.ok) {
-        const errJson = await response.json();
-        throw new Error(errJson.detail || 'Analysis request failed.');
+      const rawText = await response.text();
+      let data = null;
+
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        const snippet = rawText.length > 150 ? `${rawText.slice(0, 150)}...` : rawText;
+        throw new Error(`Render backend returned non-JSON response (HTTP ${response.status}): ${snippet}`);
       }
 
-      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.detail || data.message || `Analysis request failed with status ${response.status}`);
+      }
+
       setCurrentResult(data);
       onAddAnalysis(data);
 
@@ -351,7 +375,7 @@ export default function Dashboard({ healthData, recentAnalyses, onAddAnalysis, s
                 {recentAnalyses.map((item, idx) => (
                   <div key={idx} className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl text-xs flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-slate-900 block font-heading">{item.camera_model}</span>
+                      <span className="font-bold text-slate-900 block font-heading">{item.camera_model || item.camera}</span>
                       <span className="text-[10px] text-slate-400 font-mono-tag">{item.manufacturer}</span>
                     </div>
                     <span className="font-mono-tag font-bold text-blue-600">{item.confidence.toFixed(2)}%</span>

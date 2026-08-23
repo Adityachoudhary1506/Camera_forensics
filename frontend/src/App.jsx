@@ -15,10 +15,16 @@ export default function App() {
 
   const fetchHealth = async () => {
     try {
-      const res = await fetch('/api/health');
+      const apiBase = import.meta.env.VITE_API_URL || '';
+      const res = await fetch(`${apiBase}/api/health`);
       if (res.ok) {
-        const data = await res.json();
-        setHealthData(data);
+        const text = await res.text();
+        try {
+          const data = JSON.parse(text);
+          setHealthData(data);
+        } catch (e) {
+          console.warn('Health check returned non-JSON response');
+        }
       }
     } catch (e) {
       console.error('Health check failed:', e);
