@@ -3,8 +3,10 @@ import Navbar from './components/Navbar';
 import Dashboard from './components/Dashboard';
 import ForensicReports from './components/ForensicReports';
 import ModelIntelligence from './components/ModelIntelligence';
+import StartupSplash from './components/StartupSplash';
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [healthData, setHealthData] = useState(null);
   const [recentAnalyses, setRecentAnalyses] = useState([]);
@@ -36,8 +38,13 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f3f7fa] text-slate-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#f3f7fa] text-slate-900 flex flex-col font-sans relative">
       
+      {/* STARTUP SPLASH SCREEN OVERLAY */}
+      {showSplash && (
+        <StartupSplash onComplete={() => setShowSplash(false)} />
+      )}
+
       {/* HEADER NAVBAR */}
       <Navbar
         activeTab={activeTab}
@@ -68,7 +75,7 @@ export default function App() {
       {/* FOOTER */}
       <footer className="border-t border-slate-200/80 bg-white py-6 px-4 text-center text-xs text-slate-500 font-mono-tag">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>CameraForensics A1 LAN — Digital Image Forensics & Closed-Set Camera Attribution</span>
+          <span>Ashwathama Forensic AI — Digital Image & Camera Forensics</span>
           <span>EfficientNet-B0 PyTorch Engine (16 Classes)</span>
         </div>
       </footer>

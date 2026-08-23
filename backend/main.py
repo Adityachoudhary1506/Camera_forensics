@@ -47,10 +47,20 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Safe CORS middleware for remote frontend deployment
+# Explicit CORS configuration for Vercel production, Vercel previews, and local dev
+allowed_origins = [
+    "https://camera-forensics.vercel.app",
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:8000",
+    "http://127.0.0.1:3000",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -69,7 +79,7 @@ if os.path.exists(FRONTEND_DIST):
     app.mount("/assets", StaticFiles(directory=os.path.join(FRONTEND_DIST, "assets")), name="assets")
 
 # ============================================================
-# TASK 9 — RENDER & CLOUD HEALTH CHECK ENDPOINTS
+# HEALTH & PRODUCTION ENDPOINTS
 # ============================================================
 @app.get("/")
 @app.get("/health")
@@ -210,7 +220,7 @@ async def predict_sample(sample_id: str):
         raise HTTPException(status_code=500, detail=f"Sample inference failed: {str(e)}")
 
 # ============================================================
-# TASK 6 & 10 — IN-MEMORY IMAGE PREDICTION ENDPOINT
+# MAIN FORENSIC INFERENCE ENDPOINT: POST /api/analyze
 # ============================================================
 @app.post("/api/analyze")
 async def analyze_image(
@@ -218,8 +228,8 @@ async def analyze_image(
     file: UploadFile = File(None)
 ):
     """
-    Accepts uploaded image, runs inference in-memory without permanent storage,
-    and returns predictions JSON.
+    Accepts uploaded image via multipart/form-data, runs inference in-memory,
+    and returns prediction JSON payload.
     """
     upload_file = image or file
     if upload_file is None:
@@ -241,7 +251,6 @@ async def analyze_image(
         )
 
     try:
-        # Read file into byte buffer (in-memory processing)
         file_bytes = await upload_file.read()
         pil_image = Image.open(io.BytesIO(file_bytes))
         pil_image.verify()

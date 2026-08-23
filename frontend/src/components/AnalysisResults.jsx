@@ -31,6 +31,7 @@ export default function AnalysisResults({ analysisData, originalImageSrc, onRese
     file_size_kb = 1024,
     manufacturer = 'Unknown',
     camera_model = 'Unknown',
+    camera = 'Unknown',
     confidence = 0,
     confidence_margin = 0,
     assessment = 'SUPPORTED CAMERA',
@@ -40,6 +41,8 @@ export default function AnalysisResults({ analysisData, originalImageSrc, onRese
     image_statistics = {},
     noise_analysis = {}
   } = analysisData;
+
+  const displayModel = camera_model || camera;
 
   const chartData = top_predictions.map((pred) => ({
     name: pred.camera_model,
@@ -78,7 +81,7 @@ export default function AnalysisResults({ analysisData, originalImageSrc, onRese
   // Helper function to export TXT Forensic Report
   const downloadTXTReport = () => {
     const reportText = `======================================================================
-SENTINEL FORENSICS - DIGITAL CAMERA ATTRIBUTION & CASE REPORT
+ASHWATHAMA FORENSIC AI - DIGITAL CAMERA ATTRIBUTION & CASE REPORT
 ======================================================================
 
 CASE INFORMATION:
@@ -91,7 +94,7 @@ File Size           : ${file_size_kb || 'N/A'} KB
 
 CAMERA ATTRIBUTION RESULT:
 ----------------------------------------------------------------------
-Attributed Model    : ${camera_model}
+Attributed Model    : ${displayModel}
 Manufacturer        : ${manufacturer}
 Attribution Score   : ${confidence.toFixed(4)}%
 Probability Margin  : ${confidence_margin}%
@@ -123,14 +126,14 @@ LIMITATIONS & DISCLAIMER:
 - Forensic conclusions require corroborating evidence (EXIF, hardware inspection, PRNU cross-correlation).
 
 ======================================================================
-END OF REPORT - SENTINEL FORENSICS ENGINE v1.0
+END OF REPORT - ASHWATHAMA FORENSIC ENGINE v1.0
 ======================================================================`;
 
     const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Forensic_Report_${case_id}.txt`;
+    a.download = `Ashwathama_Report_${case_id}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -140,7 +143,7 @@ END OF REPORT - SENTINEL FORENSICS ENGINE v1.0
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Forensic_Report_${case_id}.json`;
+    a.download = `Ashwathama_Report_${case_id}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -189,7 +192,7 @@ END OF REPORT - SENTINEL FORENSICS ENGINE v1.0
         <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <span className="text-[10px] font-mono-tag font-bold tracking-wider text-slate-400 uppercase">
-              SECTION 1: CASE REGISTRY
+              ASHWATHAMA FORENSIC ANALYSIS / CASE REGISTRY
             </span>
             <h2 className="text-xl font-bold text-slate-900 font-heading">
               Evidence Overview
@@ -254,7 +257,7 @@ END OF REPORT - SENTINEL FORENSICS ENGINE v1.0
             </div>
 
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight font-heading">
-              {camera_model}
+              {displayModel}
             </h2>
 
             <p className="text-xs text-slate-500 leading-relaxed max-w-xl">
@@ -436,7 +439,7 @@ END OF REPORT - SENTINEL FORENSICS ENGINE v1.0
 
                 <div className="aspect-video w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 relative shadow-sm">
                   <img
-                    src={activeToggleImage === 'original' ? originalImageSrc : (noise_analysis?.residual_image_url || originalImageSrc)}
+                    src={activeToggleImage === 'original' ? originalImageSrc : noiseResidualSrc}
                     alt="Active Display"
                     className="w-full h-full object-cover transition-transform duration-200"
                     style={{ transform: `scale(${zoomLevel})` }}

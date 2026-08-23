@@ -15,16 +15,18 @@ import {
 } from 'lucide-react';
 import ScanningModal from './ScanningModal';
 import AnalysisResults from './AnalysisResults';
+import BackgroundVideo from './BackgroundVideo';
 
 export default function Dashboard({ healthData, recentAnalyses, onAddAnalysis, setActiveTab }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [filePreview, setFilePreview] = useState(null);
   const [isScanning, setIsScanning] = useState(false);
+  const [scanStageText, setScanStageText] = useState('Connecting to forensic engine...');
   const [currentResult, setCurrentResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
   const fileInputRef = useRef(null);
-  const apiBase = import.meta.env.VITE_API_URL || '';
+  const API_URL = import.meta.env.VITE_API_URL || 'https://camera-forensics-3.onrender.com';
 
   const handleFileDrop = (e) => {
     e.preventDefault();
@@ -62,21 +64,37 @@ export default function Dashboard({ healthData, recentAnalyses, onAddAnalysis, s
   const handleQuickSample = async () => {
     setErrorMsg(null);
     setIsScanning(true);
+    setScanStageText('Connecting to Render forensic engine...');
     setCurrentResult(null);
 
     try {
-      await new Promise((res) => setTimeout(res, 2700));
+      await new Promise((res) => setTimeout(res, 2200));
 
-      const res = await fetch(`${apiBase}/api/predict-sample/redmi14c`);
-      
+      const endpoint = `${API_URL}/api/predict-sample/redmi14c`;
+      console.log("API URL:", API_URL);
+      console.log("Sample analysis endpoint:", endpoint);
+
+      let res;
+      try {
+        res = await fetch(endpoint);
+      } catch (err) {
+        console.warn("First sample fetch failed, retrying for Render cold start...", err);
+        setScanStageText('Render backend waking up (cold start)...');
+        await new Promise((r) => setTimeout(r, 3000));
+        res = await fetch(endpoint);
+      }
+
+      console.log("Response status:", res.status);
+      console.log("Response content type:", res.headers.get("content-type"));
+
       const rawText = await res.text();
       let data = null;
 
       try {
         data = JSON.parse(rawText);
       } catch {
-        const errorSnippet = rawText.length > 150 ? `${rawText.slice(0, 150)}...` : rawText;
-        throw new Error(`Server returned non-JSON response (HTTP ${res.status}): ${errorSnippet}`);
+        const errorSnippet = rawText.length > 200 ? `${rawText.slice(0, 200)}...` : rawText;
+        throw new Error(`Render backend returned non-JSON response (HTTP ${res.status}): ${errorSnippet}`);
       }
 
       if (!res.ok) {
@@ -87,55 +105,80 @@ export default function Dashboard({ healthData, recentAnalyses, onAddAnalysis, s
       if (data.sample_image_url) {
         const fullSampleUrl = data.sample_image_url.startsWith('http')
           ? data.sample_image_url
-          : `${apiBase}${data.sample_image_url}`;
+          : `${API_URL}${data.sample_image_url}`;
         setFilePreview(fullSampleUrl);
       }
       onAddAnalysis(data);
     } catch (e) {
-      setErrorMsg(`Sample analysis error: ${e.message}`);
+      setErrorMsg(`Sample Analysis Error: ${e.message}`);
     } finally {
       setIsScanning(false);
     }
   };
 
+  // Main Image Analysis Handler (POST /api/analyze with FormData)
   const handleInitiateAnalysis = async () => {
     if (!selectedFile) return;
 
     setErrorMsg(null);
     setIsScanning(true);
+    setScanStageText('Uploading evidence to forensic engine...');
     setCurrentResult(null);
 
     try {
-      const scanPromise = new Promise((res) => setTimeout(res, 2700));
+      const endpoint = `${API_URL}/api/analyze`;
+
+      console.log("=== FORENSIC UPLOAD DEBUG LOG ===");
+      console.log("API URL:", API_URL);
+      console.log("Selected file:", selectedFile?.name);
+      console.log("Analysis endpoint:", endpoint);
 
       const formData = new FormData();
       formData.append('image', selectedFile);
 
-      const apiPromise = fetch(`${apiBase}/api/analyze`, {
-        method: 'POST',
-        body: formData
-      });
+      // Animation delay promise for scanning modal
+      const scanPromise = new Promise((res) => setTimeout(res, 2400));
 
-      const [_, response] = await Promise.all([scanPromise, apiPromise]);
+      // Network fetch with Render cold start retry fallback
+      const apiCall = async () => {
+        try {
+          return await fetch(endpoint, {
+            method: 'POST',
+            body: formData
+          });
+        } catch (networkErr) {
+          console.warn("First upload request failed, retrying once for Render spin-up...", networkErr);
+          setScanStageText('Render server spinning up (cold start retry)...');
+          await new Promise((r) => setTimeout(r, 3000));
+          return await fetch(endpoint, {
+            method: 'POST',
+            body: formData
+          });
+        }
+      };
 
-      const rawText = await response.text();
-      let data = null;
+      const [_, response] = await Promise.all([scanPromise, apiCall()]);
 
-      try {
-        data = JSON.parse(rawText);
-      } catch {
-        const snippet = rawText.length > 150 ? `${rawText.slice(0, 150)}...` : rawText;
-        throw new Error(`Render backend returned non-JSON response (HTTP ${response.status}): ${snippet}`);
-      }
+      console.log("Response status:", response.status);
+      console.log("Response content type:", response.headers.get("content-type"));
 
       if (!response.ok) {
-        throw new Error(data.detail || data.message || `Analysis request failed with status ${response.status}`);
+        const text = await response.text();
+        throw new Error(`Render backend returned HTTP ${response.status}: ${text.slice(0, 300)}`);
       }
 
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        const text = await response.text();
+        throw new Error(`Render backend returned non-JSON response: ${text.slice(0, 300)}`);
+      }
+
+      const data = await response.json();
       setCurrentResult(data);
       onAddAnalysis(data);
 
     } catch (e) {
+      console.error("Forensic analysis failure:", e);
       setErrorMsg(`Analysis Error: ${e.message}`);
     } finally {
       setIsScanning(false);
@@ -163,13 +206,13 @@ export default function Dashboard({ healthData, recentAnalyses, onAddAnalysis, s
     <div className="space-y-8 animate-fade-in">
       
       {/* SCANNING OVERLAY MODAL */}
-      <ScanningModal isOpen={isScanning} />
+      <ScanningModal isOpen={isScanning} customText={scanStageText} />
 
       {/* HERO HEADLINE SECTION */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div className="space-y-3 max-w-3xl">
           <span className="text-[11px] font-mono-tag font-bold tracking-widest text-slate-400 uppercase">
-            DIGITAL IMAGE FORENSICS / OVERVIEW
+            ASHWATHAMA FORENSIC AI / OVERVIEW
           </span>
           <h1 className="text-4xl sm:text-5xl lg:text-5xl font-extrabold text-slate-900 tracking-tight font-heading leading-[1.1]">
             Identify the camera <br />
@@ -194,15 +237,17 @@ export default function Dashboard({ healthData, recentAnalyses, onAddAnalysis, s
         </div>
       </div>
 
-      {/* BLUEPRINT NAVY HERO BANNER CARD */}
-      <div className="relative overflow-hidden rounded-3xl bg-[#0b1e36] text-white p-8 lg:p-10 shadow-xl border border-blue-900/40">
-        <div className="absolute inset-0 bg-grid-blueprint opacity-30 pointer-events-none"></div>
+      {/* BLUEPRINT NAVY HERO BANNER CARD WITH AUTOPLAY BACKGROUND VIDEO */}
+      <div className="relative overflow-hidden rounded-3xl bg-[#0b1e36] text-white p-8 lg:p-10 shadow-2xl border border-blue-900/40 min-h-[300px] flex items-center">
+        
+        {/* AUTOPLAY MUTED BACKGROUND VIDEO COMPONENT */}
+        <BackgroundVideo overlayOpacity="bg-gradient-to-r from-[#061224]/95 via-[#0b1e36]/90 to-[#091e3a]/80" />
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
+        <div className="relative z-20 w-full grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
           
           <div className="lg:col-span-2 space-y-4">
-            <span className="inline-block text-[10px] font-mono-tag font-bold tracking-widest text-cyan-300 uppercase px-3 py-1 bg-blue-950/80 rounded-md border border-cyan-500/30">
-              FORENSIC ANALYSIS ENGINE v1.0
+            <span className="inline-block text-[10px] font-mono-tag font-bold tracking-widest text-cyan-300 uppercase px-3 py-1 bg-blue-950/90 rounded-md border border-cyan-500/40 shadow-sm">
+              ASHWATHAMA FORENSIC ENGINE v1.0
             </span>
 
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-heading text-white">
@@ -238,7 +283,7 @@ export default function Dashboard({ healthData, recentAnalyses, onAddAnalysis, s
               <div className="absolute inset-0 border border-cyan-400/40 rounded-full animate-pulse"></div>
               <div className="absolute inset-2 border border-dashed border-cyan-300/30 rounded-full"></div>
               
-              <div className="w-20 h-20 rounded-full bg-blue-900/60 backdrop-blur-md border border-cyan-400/50 flex items-center justify-center shadow-lg">
+              <div className="w-20 h-20 rounded-full bg-blue-900/70 backdrop-blur-md border border-cyan-400/50 flex items-center justify-center shadow-lg">
                 <Fingerprint className="w-10 h-10 text-cyan-300" />
               </div>
 
@@ -262,9 +307,9 @@ export default function Dashboard({ healthData, recentAnalyses, onAddAnalysis, s
                 ANALYSIS WORKSPACE
               </span>
               <h3 className="text-lg font-bold text-slate-900 font-heading">
-                Forensic image analysis
+                Forensic Image Analysis
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Identify a likely source camera from image-level forensic traces.</p>
+              <p className="text-xs text-slate-500 mt-0.5">Identify likely source cameras through image-level forensic traces.</p>
             </div>
 
             <div className="flex items-center gap-1.5 px-3 py-1 bg-slate-100 rounded-full border border-slate-200 text-slate-600 text-xs font-mono-tag font-medium">

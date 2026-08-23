@@ -8,11 +8,11 @@ export default function ForensicReports({ recentAnalyses }) {
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-100 pb-6 mb-6">
           <div>
             <span className="text-[10px] font-mono-tag font-bold tracking-wider text-slate-400 uppercase">
-              CASE RECORD AUDIT
+              ASHWATHAMA CASE RECORD AUDIT
             </span>
             <h2 className="text-xl font-bold text-slate-900 font-heading tracking-tight flex items-center gap-2">
               <FileText className="w-5 h-5 text-blue-600" />
-              Digital Camera Forensic Reports
+              Ashwathama Forensic AI Reports
             </h2>
             <p className="text-xs text-slate-500 mt-1">Chain of custody & evidence attribution record history</p>
           </div>
@@ -54,7 +54,7 @@ export default function ForensicReports({ recentAnalyses }) {
                         {rec.manufacturer}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-slate-900 font-heading">{rec.camera_model}</td>
+                    <td className="py-3.5 px-4 font-bold text-slate-900 font-heading">{rec.camera_model || rec.camera}</td>
                     <td className="py-3.5 px-4 font-bold text-emerald-600">{rec.confidence.toFixed(4)}%</td>
                     <td className="py-3.5 px-4 text-slate-500">{rec.noise_analysis?.snr_db ? `${rec.noise_analysis.snr_db} dB` : 'N/A'}</td>
                     <td className="py-3.5 px-4 text-right">
@@ -64,7 +64,7 @@ export default function ForensicReports({ recentAnalyses }) {
                           const url = URL.createObjectURL(blob);
                           const a = document.createElement('a');
                           a.href = url;
-                          a.download = `Report_${rec.camera_model}.json`;
+                          a.download = `Ashwathama_Report_${rec.camera_model || rec.camera}.json`;
                           a.click();
                         }}
                         className="text-blue-600 hover:text-blue-800 text-[11px] font-semibold underline flex items-center gap-1 justify-end"
