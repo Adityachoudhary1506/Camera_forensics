@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Camera Forensics AI Platform</title>
+    <!-- Google Fonts & Chart.js -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                        <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                </div>
+                <div>
+                    <h1>CAM-FORENSICS <span class="badge-tag">PRO</span></h1>
+                    <p class="subtitle">AI-Powered Hardware Camera & Sensor Forensics (Metadata-Independent)</p>
+                </div>
+            </div>
+            
+            <div class="system-status" id="systemStatus">
+                <span class="pulse-dot"></span>
+                <span id="statusText">Connecting to Engine...</span>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT GRID -->
+        <main class="dashboard-grid">
+            
+            <!-- LEFT PANEL: IMAGE INPUT & SAMPLES -->
+            <section class="card input-card">
+                <div class="card-header">
+                    <h2><span class="step-num">1</span> Forensic Evidence Input</h2>
+                    <span class="info-tooltip" title="Upload any image file to determine the source device model">?</span>
+                </div>
+
+                <!-- DRAG & DROP ZONE -->
+                <div class="upload-zone" id="uploadZone">
+                    <input type="file" id="fileInput" accept="image/*" class="file-input">
+                    <div class="upload-content" id="uploadPrompt">
+                        <div class="upload-icon">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                        </div>
+                        <h3>Drag & Drop Forensic Image</h3>
+                        <p>Supports JPG, PNG, WEBP (No EXIF metadata required)</p>
+                        <button class="btn btn-secondary" onclick="document.getElementById('fileInput').click()">Browse File</button>
+                    </div>
+
+                    <!-- IMAGE PREVIEW VIEW -->
+                    <div class="preview-container hidden" id="previewContainer">
+                        <img id="imagePreview" src="" alt="Evidence Preview">
+                        <div class="image-meta-overlay">
+                            <span id="previewFilename">image.jpg</span>
+                            <span id="previewDims">0 x 0 px</span>
+                        </div>
+                        <button class="btn-clear" id="btnClear" title="Clear Image">&times;</button>
+                    </div>
+                </div>
+
+                <!-- SAMPLE TEST PRESETS -->
+                <div class="samples-section">
+                    <h4>Quick Test Samples</h4>
+                    <div class="sample-buttons">
+                        <button class="sample-btn active-sample" id="btnSampleRedmi" onclick="loadSample('redmi14c')">
+                            <span class="sample-icon">📱</span>
+                            <div class="sample-info">
+                                <span class="sample-name">Redmi 14C 5G</span>
+                                <span class="sample-sub">Benchmark Sample (IMG_20250724...)</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- INFERENCE BUTTON -->
+                <button class="btn btn-primary btn-block" id="btnAnalyze" disabled onclick="analyzeCurrentInput()">
+                    <span id="analyzeBtnText">Run Forensic Analysis</span>
+                    <div class="spinner hidden" id="analyzeSpinner"></div>
+                </button>
+            </section>
+
+            <!-- RIGHT PANEL: ANALYSIS RESULTS -->
+            <section class="card results-card" id="resultsCard">
+                <!-- PLACEHOLDER UNTIL ANALYZED -->
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon">🔬</div>
+                    <h3>Ready for Forensic Inspection</h3>
+                    <p>Select a sample image or upload evidence to identify camera manufacturer and device model.</p>
+                </div>
+
+                <!-- ANALYSIS RESULTS CONTENT (Hidden initially) -->
+                <div class="results-content hidden" id="resultsContent">
+                    
+                    <!-- PRIMARY RESULT BANNER -->
+                    <div class="primary-result-banner" id="resultBanner">
+                        <div class="manufacturer-badge" id="manufacturerBadge">XIAOMI</div>
+                        <div class="prediction-info">
+                            <span class="model-label">Identified Camera Model</span>
+                            <h2 class="model-title" id="predictedModel">Redmi14C_5G</h2>
+                            <div class="confidence-bar-wrapper">
+                                <div class="confidence-fill" id="confidenceFill" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                        <div class="confidence-stat">
+                            <span class="confidence-number" id="confidenceValue">0.00%</span>
+                            <span class="confidence-badge" id="confidenceBadge">VERY HIGH CONFIDENCE</span>
+                        </div>
+                    </div>
+
+                    <!-- TOP 5 DISTRIBUTION CHART -->
+                    <div class="chart-container-box">
+                        <div class="section-title">
+                            <h3>Top-5 Class Probability Distribution</h3>
+                            <span class="time-stat" id="inferenceTime">Inference: 0ms</span>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="probabilityChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- FORENSIC TABS -->
+                    <div class="tabs-container">
+                        <div class="tab-buttons">
+                            <button class="tab-btn active" onclick="switchTab('noise')">Sensor Fingerprint</button>
+                            <button class="tab-btn" onclick="switchTab('exif')">EXIF vs Model</button>
+                            <button class="tab-btn" onclick="switchTab('classes')">Supported Models (16)</button>
+                        </div>
+
+                        <!-- TAB 1: SENSOR NOISE PREVIEW -->
+                        <div class="tab-pane active" id="tabNoise">
+                            <div class="forensic-grid">
+                                <div class="forensic-visual-card">
+                                    <span class="visual-label">High-Pass Texture Map</span>
+                                    <img id="highPassPreview" src="" alt="High Pass Filter">
+                                    <p class="visual-desc">Extracts edge demosaicing artifacts and high-frequency sensor patterns.</p>
+                                </div>
+                                <div class="forensic-visual-card">
+                                    <span class="visual-label">Noise Residual Pattern</span>
+                                    <img id="noiseResidualPreview" src="" alt="Noise Residual">
+                                    <p class="visual-desc">Highlights Photo-Response Non-Uniformity (PRNU) residual noise fingerprints.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: EXIF METADATA -->
+                        <div class="tab-pane hidden" id="tabExif">
+                            <div class="exif-comparison-box">
+                                <div class="exif-notice" id="exifNotice">
+                                    <span class="icon">ℹ️</span>
+                                    <span id="exifNoticeText">Checking image EXIF header data...</span>
+                                </div>
+                                <div class="exif-table-container">
+                                    <table class="exif-table">
+                                        <thead>
+                                            <tr>
+                                                <th>EXIF Tag</th>
+                                                <th>Header Value</th>
+                                                <th>ML Content Prediction</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="exifTableBody">
+                                            <!-- Dynamic EXIF Rows -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 3: CLASSES LIST -->
+                        <div class="tab-pane hidden" id="tabClasses">
+                            <div class="classes-grid" id="classesGrid">
+                                <!-- Dynamic classes grid -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FOOTER ACTIONS -->
+                    <div class="card-actions">
+                        <button class="btn btn-secondary" onclick="exportReportJSON()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            Export JSON Report
+                        </button>
+                        <button class="btn btn-secondary" onclick="window.print()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                            Print Forensic Record
+                        </button>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

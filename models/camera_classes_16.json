@@ -1,0 +1,38 @@
+{
+    "classes": [
+        "HTC-1-M7",
+        "LG-Nexus-5x",
+        "Motog64_5G",
+        "Motog85_5G",
+        "Motorola-Droid-Maxx",
+        "Motorola-Nexus-6",
+        "Motorola-X",
+        "Nothing_A001",
+        "Realme8_Pro",
+        "Redmi14C_5G",
+        "Samsung-Galaxy-Note3",
+        "Samsung-Galaxy-S4",
+        "Sony-NEX-7",
+        "Xiaomi_M2101K6P",
+        "iPhone-4s",
+        "iPhone-6"
+    ],
+    "class_to_idx": {
+        "HTC-1-M7": 0,
+        "LG-Nexus-5x": 1,
+        "Motog64_5G": 2,
+        "Motog85_5G": 3,
+        "Motorola-Droid-Maxx": 4,
+        "Motorola-Nexus-6": 5,
+        "Motorola-X": 6,
+        "Nothing_A001": 7,
+        "Realme8_Pro": 8,
+        "Redmi14C_5G": 9,
+        "Samsung-Galaxy-Note3": 10,
+        "Samsung-Galaxy-S4": 11,
+        "Sony-NEX-7": 12,
+        "Xiaomi_M2101K6P": 13,
+        "iPhone-4s": 14,
+        "iPhone-6": 15
+    }
+}

@@ -1,0 +1,12 @@
+                 precision    recall  f1-score   support
+
+     Motog64_5G     0.8714    0.8079    0.8385       151
+     Motog85_5G     0.9133    0.8782    0.8954       156
+   Nothing_A001     0.8214    0.8846    0.8519       156
+    Realme8_Pro     0.9320    0.9073    0.9195       151
+    Redmi14C_5G     0.9193    0.9673    0.9427       153
+Xiaomi_M2101K6P     0.8595    0.8641    0.8618       184
+
+       accuracy                         0.8843       951
+      macro avg     0.8861    0.8849    0.8849       951
+   weighted avg     0.8851    0.8843    0.8841       951

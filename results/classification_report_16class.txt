@@ -1,0 +1,27 @@
+CAMERA FORENSICS - 16 CLASS MODEL
+============================================================
+
+Best Validation Accuracy: 89.98%
+
+                      precision    recall  f1-score   support
+
+            HTC-1-M7     0.9444    0.9273    0.9358        55
+         LG-Nexus-5x     0.8596    0.8909    0.8750        55
+          Motog64_5G     0.8693    0.8808    0.8750       151
+          Motog85_5G     0.9221    0.9103    0.9161       156
+ Motorola-Droid-Maxx     0.8868    0.8545    0.8704        55
+    Motorola-Nexus-6     0.7959    0.7091    0.7500        55
+          Motorola-X     0.9074    0.8909    0.8991        55
+        Nothing_A001     0.8926    0.8581    0.8750       155
+         Realme8_Pro     0.9400    0.9400    0.9400       150
+         Redmi14C_5G     0.9259    0.9868    0.9554       152
+Samsung-Galaxy-Note3     0.8833    0.9636    0.9217        55
+   Samsung-Galaxy-S4     0.9400    0.8545    0.8952        55
+          Sony-NEX-7     0.8983    0.9636    0.9298        55
+     Xiaomi_M2101K6P     0.8611    0.8470    0.8540       183
+           iPhone-4s     0.9167    1.0000    0.9565        55
+            iPhone-6     0.9434    0.9091    0.9259        55
+
+            accuracy                         0.8998      1497
+           macro avg     0.8992    0.8992    0.8984      1497
+        weighted avg     0.8994    0.8998    0.8991      1497

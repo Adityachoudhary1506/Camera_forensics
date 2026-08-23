@@ -1,0 +1,105 @@
+# ==========================================
+# Datasets & Heavy Forensic Artifacts (Git Exclusions)
+# ==========================================
+dataset/
+dataset_forensic/
+dataset_new/
+expanded_dataset/
+forensic_reports/
+SCIMD-6/
+SCIMD*/
+dataset*/
+
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+# Generated Static Residual Artifacts
+backend/static/noise_residuals/*.png
+backend/static/noise_residuals/*.jpg
+!backend/static/noise_residuals/.gitkeep
+
+# ==========================================
+# Python Exclusions
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+*.manifest
+*.spec
+
+# Jupyter / IPynb
+.ipynb_checkpoints
+
+# Unit test / Coverage
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# Log files
+*.log
+
+# ==========================================
+# Node.js & React Frontend Exclusions
+# ==========================================
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/coverage/
+frontend/*.local
+node_modules/
+dist/
+
+# Package Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==========================================
+# OS & IDE System Files
+# ==========================================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment & Credentials
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
