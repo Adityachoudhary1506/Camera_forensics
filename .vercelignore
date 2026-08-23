@@ -1,0 +1,73 @@
+# ==========================================
+# Vercel Deployment Exclusions (.vercelignore)
+# ==========================================
+
+# Datasets and Heavy Image Directories
+dataset
+dataset/
+dataset/**
+dataset_forensic
+dataset_forensic/
+dataset_forensic/**
+dataset_new
+dataset_new/
+dataset_new/**
+expanded_dataset
+expanded_dataset/
+expanded_dataset/**
+forensic_reports
+forensic_reports/
+forensic_reports/**
+SCIMD-6
+SCIMD-6/
+SCIMD-6/**
+SCIMD*
+SCIMD*/**
+dataset*
+dataset*/**
+
+# Node modules and Python venv
+node_modules
+node_modules/
+node_modules/**
+**/node_modules
+frontend/node_modules
+frontend/node_modules/
+frontend/node_modules/**
+.venv
+.venv/
+.venv/**
+venv
+venv/
+venv/**
+env
+env/
+env/**
+
+# Cache and temporary files
+__pycache__
+__pycache__/
+**/__pycache__
+*.pyc
+.git
+.git/
+.vercel
+.vercel/
+
+# Media and Zip archives
+*.png
+*.jpg
+*.jpeg
+*.tiff
+*.webp
+*.zip
+*.tar.gz
+*.rar
+*.7z
+*.log
+
+# Re-include essential code files
+!frontend/src/**
+!backend/**
+!api/**
+!models/**

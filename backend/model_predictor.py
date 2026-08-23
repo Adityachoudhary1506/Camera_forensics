@@ -1,8 +1,12 @@
 import os
+from pathlib import Path
 import torch
 import torch.nn as nn
 from PIL import Image
 from torchvision import transforms, models
+
+# Base directory relative to model_predictor.py
+BASE_DIR = Path(__file__).resolve().parent
 
 # ============================================================
 # MANUFACTURER MAPPING
@@ -31,22 +35,27 @@ class CameraModelPredictor:
     Singleton wrapper around the PyTorch EfficientNet-B0 camera classification model.
     Loads weights once at application initialization to prevent redundant checkpoint loading per request.
     """
-    def __init__(self, model_path: str = "models/camera_model_16class.pth"):
-        self.model_path = model_path
-        
-        # Automatic GPU/CPU device selection
+    def __init__(self, model_path: str = None):
+        # Resolve path safely using pathlib
+        if model_path:
+            self.model_path = Path(model_path)
+        else:
+            candidate_paths = [
+                BASE_DIR / "models" / "camera_model_16class.pth",
+                BASE_DIR.parent / "models" / "camera_model_16class.pth",
+                Path("models/camera_model_16class.pth")
+            ]
+            self.model_path = next((p for p in candidate_paths if p.exists()), candidate_paths[0])
+
+        # Automatic GPU/CPU device selection (works on CUDA locally and CPU on Render)
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         print(f"[ModelPredictor] Selected compute device: {self.device}")
 
-        if not os.path.exists(self.model_path):
-            root_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), self.model_path)
-            if os.path.exists(root_path):
-                self.model_path = root_path
-            else:
-                raise FileNotFoundError(f"Model checkpoint not found at: {model_path}")
+        if not self.model_path.exists():
+            raise FileNotFoundError(f"Model checkpoint not found at: {self.model_path}")
 
         print(f"[ModelPredictor] Loading checkpoint: {self.model_path}")
-        checkpoint = torch.load(self.model_path, map_location=self.device)
+        checkpoint = torch.load(str(self.model_path), map_location=self.device)
 
         self.class_names = checkpoint["class_names"]
         self.num_classes = checkpoint["num_classes"]
@@ -90,15 +99,6 @@ class CameraModelPredictor:
         # Apply exact normalization transform & add batch dimension
         tensor = self.transform(rgb_image).unsqueeze(0).to(self.device)
 
-        # Logging raw tensor diagnostic stats (Checkpoint 7)
-        print("\n--- INFERENCE DIAGNOSTIC LOG ---")
-        print(f"Original Image Dimensions : {orig_w} x {orig_h}")
-        print(f"Processed Tensor Shape    : {tensor.shape}")
-        print(f"Tensor Dtype              : {tensor.dtype}")
-        print(f"Tensor Min Value          : {tensor.min().item():.4f}")
-        print(f"Tensor Max Value          : {tensor.max().item():.4f}")
-        print(f"Model Device              : {self.device}")
-
         # Forward pass in inference mode
         with torch.no_grad():
             outputs = self.model(tensor)
@@ -110,16 +110,6 @@ class CameraModelPredictor:
         top_class = self.class_names[top_idx]
         top_confidence = round(float(top_probs[0][0].item() * 100), 4)
         top_manufacturer = MANUFACTURERS.get(top_class, "Unknown")
-
-        print(f"Predicted Class Index     : {top_idx}")
-        print(f"Predicted Class Name      : {top_class}")
-        print(f"Predicted Confidence      : {top_confidence:.4f}%")
-        print("Top 5 Raw Probabilities   :")
-        for rank in range(min(5, self.num_classes)):
-            idx = top_indices[0][rank].item()
-            prob = top_probs[0][rank].item() * 100
-            print(f"  {rank+1}. Index {idx:2d} | Class: {self.class_names[idx]:25s} | Prob: {prob:.4f}%")
-        print("--------------------------------\n")
 
         # Calculate probability margin between top-1 and top-2
         second_prob = float(top_probs[0][1].item() * 100) if len(top_probs[0]) > 1 else 0.0
@@ -166,7 +156,7 @@ class CameraModelPredictor:
 # Global singleton predictor instance
 predictor_instance = None
 
-def get_predictor(model_path: str = "models/camera_model_16class.pth") -> CameraModelPredictor:
+def get_predictor(model_path: str = None) -> CameraModelPredictor:
     global predictor_instance
     if predictor_instance is None:
         predictor_instance = CameraModelPredictor(model_path=model_path)

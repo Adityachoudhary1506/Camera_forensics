@@ -2,11 +2,17 @@
 # Datasets & Heavy Forensic Artifacts (Git Exclusions)
 # ==========================================
 dataset/
+dataset/**
 dataset_forensic/
+dataset_forensic/**
 dataset_new/
+dataset_new/**
 expanded_dataset/
+expanded_dataset/**
 forensic_reports/
+forensic_reports/**
 SCIMD-6/
+SCIMD-6/**
 SCIMD*/
 dataset*/
 
@@ -24,6 +30,7 @@ backend/static/noise_residuals/*.jpg
 # Python Exclusions
 # ==========================================
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *$py.class
 *.so
@@ -73,12 +80,14 @@ coverage.xml
 # ==========================================
 # Node.js & React Frontend Exclusions
 # ==========================================
+node_modules/
+**/node_modules/
 frontend/node_modules/
+frontend/node_modules/**
 frontend/dist/
 frontend/dist-ssr/
 frontend/coverage/
 frontend/*.local
-node_modules/
 dist/
 
 # Package Logs

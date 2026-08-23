@@ -11,8 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
-from backend.model_predictor import get_predictor
-from backend.forensic_analysis import compute_image_statistics, generate_noise_analysis
+# Relative & package-agnostic import handling for Render (Root Directory = backend)
+try:
+    from model_predictor import get_predictor, MANUFACTURERS
+    from forensic_analysis import compute_image_statistics, generate_noise_analysis
+except ImportError:
+    from backend.model_predictor import get_predictor, MANUFACTURERS
+    from backend.forensic_analysis import compute_image_statistics, generate_noise_analysis
 
 # Allowed image extensions and MIME types
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".tiff", ".tif", ".webp"}
@@ -21,10 +26,11 @@ ALLOWED_MIME_TYPES = {
 }
 
 # Directories configuration
-NOISE_DIR = os.path.join("backend", "static", "noise_residuals")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+NOISE_DIR = os.path.join(BASE_DIR, "static", "noise_residuals")
 os.makedirs(NOISE_DIR, exist_ok=True)
 
-DATASET_DIR = "dataset"
+DATASET_DIR = os.path.join(os.path.dirname(BASE_DIR), "dataset")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -41,7 +47,7 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS middleware for React frontend
+# Safe CORS middleware for remote frontend deployment
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -51,23 +57,49 @@ app.add_middleware(
 )
 
 # Mount static noise residual directory
-app.mount("/static", StaticFiles(directory=os.path.join("backend", "static")), name="static")
+app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 
-# Mount dataset directory if present
+# Mount dataset directory if present locally
 if os.path.exists(DATASET_DIR):
     app.mount("/dataset", StaticFiles(directory=DATASET_DIR), name="dataset")
 
-# Mount React production dist build if available
-FRONTEND_DIST = os.path.join("frontend", "dist")
+# Mount React production dist build if available locally
+FRONTEND_DIST = os.path.join(os.path.dirname(BASE_DIR), "frontend", "dist")
 if os.path.exists(FRONTEND_DIST):
     app.mount("/assets", StaticFiles(directory=os.path.join(FRONTEND_DIST, "assets")), name="assets")
 
-    @app.get("/")
-    async def serve_react_root():
-        return FileResponse(os.path.join(FRONTEND_DIST, "index.html"))
+# ============================================================
+# TASK 9 — RENDER & CLOUD HEALTH CHECK ENDPOINTS
+# ============================================================
+@app.get("/")
+@app.get("/health")
+async def root_health():
+    """Simple health check endpoint required by Render and deployment monitors."""
+    predictor = get_predictor()
+    return {
+        "status": "ok",
+        "service": "CameraForensics",
+        "model_loaded": predictor is not None
+    }
+
+@app.get("/api/health")
+async def health_check():
+    """Detailed health & model information endpoint."""
+    predictor = get_predictor()
+    return {
+        "status": "ok",
+        "service": "CameraForensics",
+        "model": "EfficientNet-B0",
+        "model_loaded": predictor is not None,
+        "classes": predictor.num_classes,
+        "device": str(predictor.device),
+        "validation_accuracy": 89.98,
+        "training_images": 6617,
+        "validation_images": 1497
+    }
 
 # ============================================================
-# CHECKPOINT 5 — TEMPORARY DIAGNOSTIC ENDPOINTS
+# DIAGNOSTIC DEBUG ENDPOINTS
 # ============================================================
 @app.get("/api/debug/model")
 async def debug_model():
@@ -79,7 +111,7 @@ async def debug_model():
         "class_names": predictor.class_names,
         "image_size": predictor.image_size,
         "device": str(predictor.device),
-        "checkpoint": predictor.model_path
+        "checkpoint": str(predictor.model_path)
     }
 
 @app.post("/api/debug/predict")
@@ -87,7 +119,7 @@ async def debug_predict(
     image: UploadFile = File(None),
     file: UploadFile = File(None)
 ):
-    """Diagnostic endpoint returning complete raw index and probability outputs."""
+    """Diagnostic endpoint returning raw index and probability outputs."""
     upload_file = image or file
     if upload_file is None:
         raise HTTPException(status_code=400, detail="No image file provided.")
@@ -111,26 +143,9 @@ async def debug_predict(
         ]
     }
 
-# ============================================================
-# HEALTH & PRODUCTION ENDPOINTS
-# ============================================================
-@app.get("/api/health")
-async def health_check():
-    predictor = get_predictor()
-    return {
-        "status": "online",
-        "model": "EfficientNet-B0",
-        "classes": predictor.num_classes,
-        "device": str(predictor.device),
-        "validation_accuracy": 89.98,
-        "training_images": 6617,
-        "validation_images": 1497
-    }
-
 @app.get("/api/classes")
 async def get_classes():
     predictor = get_predictor()
-    from backend.model_predictor import MANUFACTURERS
     items = []
     for cls in predictor.class_names:
         items.append({
@@ -142,12 +157,12 @@ async def get_classes():
 @app.get("/api/predict-sample/{sample_id}")
 async def predict_sample(sample_id: str):
     samples = {
-        "redmi14c": os.path.join("dataset", "test", "Redmi14C_5G", "IMG_20250724_140920.jpg"),
+        "redmi14c": os.path.join(DATASET_DIR, "test", "Redmi14C_5G", "IMG_20250724_140920.jpg"),
     }
     sample_path = samples.get(sample_id.lower())
     
     if not sample_path or not os.path.exists(sample_path):
-        test_dir = os.path.join("dataset", "test")
+        test_dir = os.path.join(DATASET_DIR, "test")
         if os.path.exists(test_dir):
             for root, dirs, files in os.walk(test_dir):
                 for f in files:
@@ -180,6 +195,7 @@ async def predict_sample(sample_id: str):
             "filename": filename,
             "sample_image_url": web_sample_path,
             "manufacturer": prediction["manufacturer"],
+            "camera": prediction["camera_model"],
             "camera_model": prediction["camera_model"],
             "confidence": prediction["confidence"],
             "confidence_margin": prediction["confidence_margin"],
@@ -193,11 +209,18 @@ async def predict_sample(sample_id: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Sample inference failed: {str(e)}")
 
+# ============================================================
+# TASK 6 & 10 — IN-MEMORY IMAGE PREDICTION ENDPOINT
+# ============================================================
 @app.post("/api/analyze")
 async def analyze_image(
     image: UploadFile = File(None),
     file: UploadFile = File(None)
 ):
+    """
+    Accepts uploaded image, runs inference in-memory without permanent storage,
+    and returns predictions JSON.
+    """
     upload_file = image or file
     if upload_file is None:
         raise HTTPException(
@@ -218,6 +241,7 @@ async def analyze_image(
         )
 
     try:
+        # Read file into byte buffer (in-memory processing)
         file_bytes = await upload_file.read()
         pil_image = Image.open(io.BytesIO(file_bytes))
         pil_image.verify()
@@ -245,6 +269,7 @@ async def analyze_image(
             "filename": filename,
             "file_size_kb": file_size_kb,
             "manufacturer": prediction["manufacturer"],
+            "camera": prediction["camera_model"],
             "camera_model": prediction["camera_model"],
             "confidence": prediction["confidence"],
             "confidence_margin": prediction["confidence_margin"],
@@ -262,4 +287,5 @@ async def analyze_image(
         )
 
 if __name__ == "__main__":
-    uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=False)
+    port = int(os.environ.get("PORT", 8000))
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=False)
